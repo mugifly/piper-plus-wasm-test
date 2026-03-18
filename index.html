@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceApp Plus - Tsukuyomi-chan TTS</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="./public/piper/dist/ort.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>VoiceApp <span>Plus</span></h1>
+            <p>Tsukuyomi-chan WebAssembly TTS Demo</p>
+        </header>
+
+        <main>
+            <div id="status" class="status-box initializing">
+                <div class="spinner"></div>
+                <span>システムを初期化中... モデルや辞書を読み込んでいます</span>
+            </div>
+
+            <div class="input-section">
+                <label for="text-input">再生するテキストを入力してください</label>
+                <textarea id="text-input" placeholder="こんにちは、私の名前はつくよみちゃんです。..."></textarea>
+            </div>
+
+            <div class="controls">
+                <button id="play-btn" disabled>
+                    <svg viewBox="0 0 24 24" class="icon"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                    再生
+                </button>
+            </div>
+
+            <div class="audio-section" id="audio-section" style="display: none;">
+                <h3>生成された音声</h3>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
