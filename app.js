@@ -181,6 +181,21 @@ class TTSPipeline {
     }
 
     // ----------------------------------------------------------
+    // warmUpAudioContext() - ユーザージェスチャーの同期コード内で呼ぶ
+    // iOSでは AudioContext をジェスチャーハンドラーの同期部分で
+    // 作成・resume しないと suspended のまま音が鳴らない
+    // ----------------------------------------------------------
+    warmUpAudioContext() {
+        if (!this._audioCtx) {
+            this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        // suspended 状態を解除（結果を await しないことが重要）
+        if (this._audioCtx.state === 'suspended') {
+            this._audioCtx.resume();
+        }
+    }
+
+    // ----------------------------------------------------------
     // initialize() - 遅延初期化（最初の synthesize 呼び出し時に実行）
     // ----------------------------------------------------------
     async initialize() {
@@ -221,11 +236,15 @@ class TTSPipeline {
             { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }
         );
 
-        // [4] AudioContextの初期化
-        // モデルのサンプリングレートと一致させて再サンプリング処理を不要にする
-        this._audioCtx = new (window.AudioContext || window.webkitAudioContext)({
-            sampleRate: this._config.audio.sample_rate
-        });
+        // [4] AudioContextのサンプルレート設定
+        // warmUpAudioContext() で既に作成済みの場合はデフォルトレートのまま使用する。
+        // iOS では AudioContext をユーザージェスチャー外で作成すると suspended になるため、
+        // warmUpAudioContext() で事前に作成しておく設計としている。
+        if (!this._audioCtx) {
+            this._audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+                sampleRate: this._config.audio.sample_rate
+            });
+        }
     }
 
     // ----------------------------------------------------------
@@ -346,6 +365,10 @@ document.addEventListener('DOMContentLoaded', () => {
         playButton.disabled = true;
         const labelBeforeClick = playButton.innerHTML;
         playButton.textContent = '初期化・合成中...';
+
+        // iOS Safari 対応: ユーザージェスチャーの同期コード内で AudioContext を
+        // 作成・resume しておく（await より前に呼ぶことが必須）
+        pipeline.warmUpAudioContext();
 
         try {
             await pipeline.speakText(inputText);
