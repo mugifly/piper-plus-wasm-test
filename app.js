@@ -209,7 +209,9 @@ class TTSPipeline {
     }
 
     async _doInitialize() {
-        const ts = `?v=${Date.now()}`;
+        // キャッシュバスターを使わず、ブラウザキャッシュを有効にする
+        // （以前の ?v=Date.now() は毎回フルダウンロードを引き起こしていた）
+        const ts = '';
 
         // [1] モデル設定ファイルの読み込み
         // audio.sample_rate / phoneme_id_map / inference パラメータ等を取得する
@@ -354,7 +356,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ステータス表示要素は未使用のため非表示にする
     document.getElementById('status').style.display = 'none';
-    playButton.disabled = false;
+
+    // ページ読み込み直後からバックグラウンドで初期化を開始する
+    // ユーザーがボタンをクリックするまでの間にモデル・辞書の読み込みを済ませる
+    playButton.disabled = true;
+    playButton.textContent = '読み込み中...';
+    pipeline.initialize()
+        .then(() => {
+            // 初期化完了後にボタンを有効化する
+            playButton.innerHTML = `
+                <svg viewBox="0 0 24 24" class="icon"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                再生
+            `;
+            playButton.disabled = false;
+            console.log('[TTS] バックグラウンド初期化完了。ボタンが有効化されました。');
+        })
+        .catch(err => {
+            console.error('[TTS] バックグラウンド初期化エラー:', err);
+            playButton.textContent = '初期化失敗';
+        });
 
     playButton.addEventListener('click', async () => {
         // テキストが空の場合はデモ文章を使用する
@@ -364,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 処理中は再クリックを防止し、ボタンラベルを変更する
         playButton.disabled = true;
         const labelBeforeClick = playButton.innerHTML;
-        playButton.textContent = '初期化・合成中...';
+        playButton.textContent = '合成中...';
 
         // iOS Safari 対応: ユーザージェスチャーの同期コード内で AudioContext を
         // 作成・resume しておく（await より前に呼ぶことが必須）
